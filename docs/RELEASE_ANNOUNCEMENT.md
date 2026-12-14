@@ -1,9 +1,36 @@
-# Announcement draft (publish only after the release gates pass)
+# Launch copy — draft, not yet published
 
-**YI Home Patches — independent patch collection for Android**
+Publish only after the stable release is signed, device tests pass, the final scope is confirmed, and the public installation link works. The copy below intentionally makes no claim about access to subscription-gated features. Update the final feature count only after review.
 
-I have been working on a set of YI Home patches that make the app cleaner and its live-view player more flexible. The collection currently includes 14 patches: side-by-side cloning, ad and promotional UI cleanup, dark mode, native Picture-in-Picture, local digital zoom, playback improvements and optional direct live-view quality and stream information features.
+## GitHub / Morphe community announcement
 
-Supported build: `7.0.4_20261208034542` (461), international Android app. Add the GitHub repository as a remote patch source in Morphe Manager: https://github.com/prat89/Yi-Home-Patches
+**Introducing YI Home Patches — independent patches for Android**
 
-The project is open source (GPL-3.0) and is independent of YI and Morphe. No APKs are distributed. Camera support varies, so please keep the original app available and report reproducible problems with sanitized logs.
+YI Home Patches is a collection of optional enhancements for the YI Home Android app, designed for use with Morphe Manager.
+
+- Install a separate clone alongside the stock app.
+- Clean up ads, promotional panels and unnecessary interface elements.
+- Use dark mode and a simplified navigation layout.
+- Enjoy native picture-in-picture, local pinch-to-zoom, playback layout fixes and optional live stream statistics on supported camera paths.
+
+**Supported app:** YI Home international, Android, version `7.0.4_20261208034542` (461).
+
+**Install:** [Add to Morphe](https://morphe.software/add-source?github=prat89/Yi-Home-Patches) · [GitHub repository](https://github.com/prat89/Yi-Home-Patches)
+
+The patch source is independently maintained and signed. Source code is licensed under GPL-3.0. No original or patched APK is distributed. Keep the original app installed, and report reproducible issues with sanitized logs. This project is not affiliated with YI or Morphe.
+
+## Short community post
+
+YI Home Patches brings a cleaner interface, dark mode, side-by-side installation and live-view improvements to the supported Android version of YI Home. Built for Morphe Manager, with signed releases and source updates.
+
+https://github.com/prat89/Yi-Home-Patches
+
+## Screenshot captions
+
+- A cleaner home screen
+- Light and dark app settings
+- Native playback controls and local digital zoom
+- Live stream statistics
+- Organized patch selection in Morphe Manager
+
+Use real, sanitized screenshots from the tested version; do not show private camera imagery or account details.
