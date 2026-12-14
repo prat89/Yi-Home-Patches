@@ -34,7 +34,11 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ secrets.MORPHE_PACKAGES_USER || github.actor }}
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || github.token }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
         run: |
+          set -euo pipefail
+          test -s morphe-signing.pub || { echo "::error::Missing public signing key"; exit 1; }
+          test -n "$MORPHE_SIGNING_KEY" || { echo "::error::Missing signing secret"; exit 1; }
           bash ./gradlew :patches:buildAndroid --no-daemon --stacktrace
 
       - name: Verify and checksum MPP
@@ -47,6 +51,7 @@ jobs:
             echo "::error::Expected exactly one MPP, found ${#files[@]}"
             exit 1
           fi
+          python3 scripts/verify_mpp_signature.py "${files[0]}" morphe-signing.pub
           mkdir -p ci-output
           cp "${files[0]}" ci-output/
           cd ci-output
