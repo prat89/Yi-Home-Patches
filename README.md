@@ -53,6 +53,23 @@ Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Ho
 
 See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limitations.
 
+## Screenshots
+
+<p align="center">
+  <img src="assets/promo/01-before-after.png" width="900" alt="Original and patched YI Home home screens">
+</p>
+<p align="center">
+  <img src="assets/promo/02-light-and-dark.png" width="900" alt="Light and dark Account interface">
+</p>
+<p align="center">
+  <img src="assets/promo/03-enhanced-live-view.png" width="900" alt="Local digital zoom, resizable picture-in-picture and stream information">
+</p>
+<p align="center">
+  <img src="assets/promo/04-app-settings.png" width="900" alt="Original and patched App Settings in light and dark modes">
+</p>
+
+Development screenshots with personal data removed. Camera feeds and the PiP launcher background are illustrative replacements; quality-related settings are subject to final release review. Actual availability depends on the device and supported app build.
+
 ## Patches list
 
 The release automation generates the [patch catalog](https://github.com/prat89/Yi-Home-Patches/blob/dev/patches-list.json) directly from the built bundle. See [development releases](https://github.com/prat89/Yi-Home-Patches/releases) for the newest signed builds.
