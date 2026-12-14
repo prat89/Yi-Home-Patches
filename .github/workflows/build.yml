@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           test -s morphe-signing.pub || { echo "::error::Missing public signing key"; exit 1; }
           test -n "$MORPHE_SIGNING_KEY" || { echo "::error::Missing signing secret"; exit 1; }
-          bash ./gradlew :patches:buildAndroid --no-daemon --stacktrace
+          bash ./gradlew :patches:generatePatchesList --no-daemon --stacktrace
 
       - name: Verify and checksum MPP
         shell: bash
@@ -52,7 +52,9 @@ jobs:
             exit 1
           fi
           python3 scripts/verify_mpp_signature.py "${files[0]}" morphe-signing.pub
+          python3 -c 'import json,sys,zipfile; d=json.load(open("patches-list.json")); m=zipfile.ZipFile(sys.argv[1]).read("META-INF/MANIFEST.MF").decode(); assert any(l == "Version: "+d["version"] for l in m.splitlines()); p=d["patches"]; assert p and len({x["name"] for x in p}) == len(p); print("PATCH_CATALOG_OK:", len(p), "patches")' "${files[0]}"
           mkdir -p ci-output
+          cp patches-list.json ci-output/
           cp "${files[0]}" ci-output/
           cd ci-output
           unzip -t ./*.mpp
