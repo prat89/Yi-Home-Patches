@@ -49,7 +49,7 @@ Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Ho
 | General | Separate installation alongside the original app |
 | Ads & Promotions | Local ad and promotional UI cleanup |
 | Appearance & Interface | Dark mode, fewer promotional panels, simplified navigation |
-| Video & Playback | Native PiP, local pinch zoom, playback layout improvements, direct live quality requests and on-demand stream information |
+| Video & Playback | Native resizable PiP, local pinch zoom, playback layout improvements, direct live quality requests and on-demand stream information |
 
 See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limitations.
 
