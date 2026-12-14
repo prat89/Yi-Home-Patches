@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, main]
   workflow_dispatch:
     inputs:
       publish_stable:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch')
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -64,13 +64,13 @@ jobs:
           chmod +x ./gradlew
 
       - name: Preview stable release
-        if: github.ref == 'refs/heads/main' && !inputs.publish_stable
+        if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.publish_stable)
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: ./node_modules/.bin/semantic-release --dry-run
 
       - name: Release signed MPP
-        if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && inputs.publish_stable)
+        if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_stable)
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
