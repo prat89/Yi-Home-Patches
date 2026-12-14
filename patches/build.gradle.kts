@@ -25,3 +25,25 @@ tasks.named<Jar>("jar") {
     from(rootProject.file("LICENSE")) { into("META-INF") }
     from(rootProject.file("NOTICE")) { into("META-INF") }
 }
+
+/* Catalog generation follows Morphe's patch template. Gson is tooling-only. */
+val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+dependencies {
+    compileOnly("com.google.code.gson:gson:2.11.0")
+    patchListGeneratorClasspath("com.google.code.gson:gson:2.11.0")
+}
+val patchBundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
+tasks.register<JavaExec>("generatePatchesList") {
+    description = "Generate Morphe patch catalog from the built bundle."
+    group = "build"
+    dependsOn("buildAndroid")
+    workingDir(projectDir)
+    classpath = project.extensions.getByType<org.gradle.api.tasks.SourceSetContainer>()["main"].runtimeClasspath + patchListGeneratorClasspath
+    mainClass.set("util.PatchListGeneratorKt")
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf(patchBundle.get().asFile.absolutePath)
+    })
+}
+tasks.named("publish") {
+    dependsOn("generatePatchesList")
+}
