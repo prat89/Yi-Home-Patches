@@ -2,6 +2,12 @@
 
 Current private stable release: v0.2.0 (2026-12-14). [Release CI](https://github.com/prat89/Yi-Home-Patches/actions/runs/49244865816) verified the MPP signature and ZIP integrity, uploaded the bundle and SHA-256 checksum, and synchronized main to dev. Generated catalog: 14 patches. Public launch has not been approved. Import, patching and remote updates must still be verified on a device; CI success does not substitute for these tests.
 
+## Selected launch scope
+
+Owner selected option A: retain all 14 existing patches, including Video quality selection and Default video quality. This records the desired feature scope, not a legal determination or authorization to make the repository public.
+
+Pre-publication review on 2026-12-14: inspected the available textual diffs of 35 listed historical commits and retrieved the historical package-lock.json where a diff was unavailable. No matches for the tested common private-key/token patterns or selected sensitive file extensions. Eight listed branches were checked for divergence. This is a limited pattern scan, not a comprehensive review of all Git objects, binary assets, release attachments, metadata or rights.
+
 ## Review before changing visibility
 
 - Confirm the rights to distribute all source code and graphics, and preserve upstream license notices. Review the applicable YI Home terms.
