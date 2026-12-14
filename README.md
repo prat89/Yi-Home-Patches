@@ -7,7 +7,7 @@ Independent, open-source patches for the Android YI Home app, compatible with [M
 A cleaner interface, a more flexible live-view player, and optional side-by-side installation. The project targets specific app builds rather than promising compatibility with every update.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-00a99a)](LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/prat89/Yi-Home-Patches)](https://github.com/prat89/Yi-Home-Patches/releases)
+[![GitHub release](https://img.shields.io/github/v/release/prat89/Yi-Home-Patches?include_prereleases)](https://github.com/prat89/Yi-Home-Patches/releases)
 
 ## Compatibility
 
@@ -24,16 +24,21 @@ Other YI Home builds, iOS, other camera apps and every camera model are not clai
 
 ## Installation
 
-**Pre-publication:** these instructions apply after a compatible release has been published.
+<a href="https://morphe.software/add-source?github=prat89/Yi-Home-Patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
+
+**Current status:** a signed development pre-release is available. Stable releases will be available after the public release gate is complete. While the repository is private, downloads require authorized GitHub access. See [private testing](docs/PRIVATE_TESTING.md).
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) from its official releases.
 2. In Manager, open **Sources → + → Remote**, then add this repository:
 
    `https://github.com/prat89/Yi-Home-Patches`
 
-3. Select YI Home and use an original, compatible APK or complete split APK set that you are entitled to use. Enable Expert mode to choose optional patches.
-4. Select the desired patches. Keep **Clone app** enabled for side-by-side installation. Do not combine it with another package-renaming patch.
-5. Patch and install. If Android proposes replacing the stock app while Clone app is selected, cancel and report the issue. Sign in separately to the clone.
+3. To receive development builds, enable **Pre-release patches** on this source. Leave it off for stable releases once available.
+4. Select YI Home and use an original, compatible APK or complete split APK set that you are entitled to use. Enable Expert mode to choose optional patches.
+5. Select the desired patches. Keep **Clone app** enabled for side-by-side installation. Do not combine it with another package-renaming patch.
+6. Patch and install. If Android proposes replacing the stock app while Clone app is selected, cancel and report the issue. Sign in separately to the clone.
 
 Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Home-Patches/releases) and add it as a local source. Remote sources can receive updates automatically; local sources require manual updates.
 
@@ -50,7 +55,7 @@ See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limit
 
 ## Patches list
 
-The release automation generates the detailed patch catalog here or in its configured output file.
+The release automation generates the [patch catalog](https://github.com/prat89/Yi-Home-Patches/blob/dev/patches-list.json) directly from the built bundle. See [development releases](https://github.com/prat89/Yi-Home-Patches/releases) for the newest signed builds.
 
 ## Important limitations
 
