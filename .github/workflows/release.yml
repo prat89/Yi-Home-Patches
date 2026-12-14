@@ -4,18 +4,23 @@ on:
   push:
     branches: [dev]
   workflow_dispatch:
+    inputs:
+      publish_stable:
+        description: 'Publish stable release on main after release gate approval (unchecked = dry run)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   packages: read
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-mpp
   cancel-in-progress: false
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -58,7 +63,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           chmod +x ./gradlew
 
+      - name: Preview stable release
+        if: github.ref == 'refs/heads/main' && !inputs.publish_stable
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./node_modules/.bin/semantic-release --dry-run
+
       - name: Release signed MPP
+        if: github.ref == 'refs/heads/dev' || (github.ref == 'refs/heads/main' && inputs.publish_stable)
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
@@ -67,3 +79,26 @@ jobs:
           test -s morphe-signing.pub || { echo "::error::Missing public signing key"; exit 1; }
           test -n "$MORPHE_SIGNING_KEY" || { echo "::error::Missing signing secret"; exit 1; }
           ./node_modules/.bin/semantic-release
+
+  sync-stable-to-dev:
+    needs: release
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.publish_stable && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward dev after stable release
+        run: |
+          set -euo pipefail
+          git fetch origin dev
+          if ! git merge-base --is-ancestor origin/dev HEAD; then
+            echo "::error::dev has diverged; merge main into dev manually before the next development release"
+            exit 1
+          fi
+          git push origin HEAD:dev
