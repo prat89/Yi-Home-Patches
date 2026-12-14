@@ -15,5 +15,5 @@
 ## Device test record — 2026-12-14
 
 - [x] Public remote source import: successful on the owner's device (owner reported successful import). Stable channel metadata points to v0.2.0.
-- [ ] Confirm displayed bundle icon, patch categories and count with screenshots.
+- [x] Screenshots confirm the source icon, remote-source indicator, version 0.2.0, signing fingerprint displayed by Manager, 14 patches, one supported app, and four ordered categories (1 / 2 / 5 / 6). All 14 are selected in the example; this is not a verification of default selection. Pre-release patches was enabled in the captured source screen; stable-only channel behavior remains to be tested.
 - [ ] Verify patching/installation from the remote source and a subsequent version update. Successful import alone does not establish these results.
