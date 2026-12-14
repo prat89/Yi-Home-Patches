@@ -18,3 +18,7 @@ local.properties
 !*.pub
 *.log
 analysis/
+
+node_modules/
+ci-output/
+SHA256SUMS.txt
