@@ -11,3 +11,9 @@
 - [ ] Publish only sanitized screenshots; use neutral test data, avoid camera feeds and personal information.
 - [ ] Ensure no APKs, generated binaries (except checked-in Gradle wrapper), secrets, private logs or signing keys are tracked. Enable private security reporting.
 - [ ] Review signed release and release notes before enabling public visibility.
+
+## Device test record — 2026-12-14
+
+- [x] Public remote source import: successful on the owner's device (owner reported successful import). Stable channel metadata points to v0.2.0.
+- [ ] Confirm displayed bundle icon, patch categories and count with screenshots.
+- [ ] Verify patching/installation from the remote source and a subsequent version update. Successful import alone does not establish these results.
