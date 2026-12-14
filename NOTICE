@@ -1,0 +1,6 @@
+YI Home Patches - independent local patch project. Not affiliated with YI or Morphe.
+Gradle wrapper and Morphe build configuration adapted from the previously built Messenger Patches project.
+
+Morphe tooling and template: https://github.com/MorpheApp/morphe-patches-template
+YI Home and Morphe are referenced for compatibility only. This project is not affiliated with, endorsed by, or supported by their respective owners.
+Retain applicable upstream notices when integrating the official template.

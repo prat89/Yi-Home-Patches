@@ -1,0 +1,13 @@
+# Release gate
+
+- [ ] Verify all source provenance, license obligations and applicable app/service terms; review the two quality patches' plan-gate behavior and any resulting rights/policy concerns. Do not distribute questionable functionality until resolved.
+- [ ] Replace owner and author placeholders; verify source, website, contact and package identifiers.
+- [ ] Compile with original pinned versions and verify template compatibility, generated patch list, bundle metadata, checksum and signature. Do not silently weaken dependency verification.
+- [ ] Verify 14 patches, 10 default-enabled and 4 opt-in; General first with zero-width ordering; no visible indentation; Default video quality dependency.
+- [ ] Test the default set, each opt-in separately and all patches together against the exact supported build. Record real versions and results.
+- [ ] Test clean side-by-side install, login, app restart, notification delivery, recording playback and stock app isolation. Test light/dark mode, QR navigation, portrait/landscape, PiP, zoom, live quality and stream stats; test unavailable states and direct vs other camera paths.
+- [ ] Validate unsupported builds fail safely and patch selection remains intact when upgrading.
+- [ ] Test remote repository source, icon, metadata, install from release and a subsequent update. Do not mix local and remote sources for the same test without checking for duplicates.
+- [ ] Publish only sanitized screenshots; use neutral test data, avoid camera feeds and personal information.
+- [ ] Ensure no APKs, generated binaries (except checked-in Gradle wrapper), secrets, private logs or signing keys are tracked. Enable private security reporting.
+- [ ] Review signed release and release notes before enabling public visibility.

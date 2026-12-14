@@ -1,13 +1,78 @@
+<p align="center"><img src="assets/readme-banner.png" alt="YI Home Patches" width="900"></p>
+
 # YI Home Patches
 
-Independent Morphe patches for the Android YI Home app.
+Independent, open-source patches for the Android YI Home app, compatible with [Morphe Manager](https://github.com/MorpheApp/morphe-manager).
 
-A cleaner interface, optional side-by-side installation, dark mode and enhanced live-view playback.
+A cleaner interface, a more flexible live-view player, and optional side-by-side installation. The project targets specific app builds rather than promising compatibility with every update.
 
-## Project status
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-00a99a)](LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/prat89/Yi-Home-Patches)](https://github.com/prat89/Yi-Home-Patches/releases)
 
-Private repository initialization. The tested local v0.1.49 source is being prepared for the first public release, v0.2.0. No public release or remote patch source is available yet.
+## Compatibility
 
-Development and build validation will take place on `dev` before merging to `main`.
+| Component | Supported target |
+| --- | --- |
+| App | YI Home (Android, international) |
+| Package | `com.ants360.yicamera.international` |
+| App version | `7.0.4_20261208034542` (461) |
+| Patcher | 2.5.0; use a compatible, up-to-date Morphe Manager |
+| Dark mode | Android 12 or later |
+| Picture-in-Picture | Android 8 or later; single-camera preview and compatible devices |
 
-This independent project is not affiliated with YI Home or Morphe. No original or patched APKs will be distributed here.
+Other YI Home builds, iOS, other camera apps and every camera model are not claimed to be supported. Leave compatibility checks enabled.
+
+## Installation
+
+**Pre-publication:** these instructions apply after a compatible release has been published.
+
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) from its official releases.
+2. In Manager, open **Sources → + → Remote**, then add this repository:
+
+   `https://github.com/prat89/Yi-Home-Patches`
+
+3. Select YI Home and use an original, compatible APK or complete split APK set that you are entitled to use. Enable Expert mode to choose optional patches.
+4. Select the desired patches. Keep **Clone app** enabled for side-by-side installation. Do not combine it with another package-renaming patch.
+5. Patch and install. If Android proposes replacing the stock app while Clone app is selected, cancel and report the issue. Sign in separately to the clone.
+
+Alternatively, obtain the `.mpp` from [Releases](https://github.com/prat89/Yi-Home-Patches/releases) and add it as a local source. Remote sources can receive updates automatically; local sources require manual updates.
+
+## Highlights
+
+| Category | Features |
+| --- | --- |
+| General | Separate installation alongside the original app |
+| Ads & Promotions | Local ad and promotional UI cleanup |
+| Appearance & Interface | Dark mode, fewer promotional panels, simplified navigation |
+| Video & Playback | Native PiP, local pinch zoom, playback layout improvements, direct live quality requests and on-demand stream information |
+
+See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limitations.
+
+## Patches list
+
+The release automation generates the detailed patch catalog here or in its configured output file.
+
+## Important limitations
+
+- Keep the original app installed and verify login, live view, notifications and recordings independently. A clone may have fresh local data and different signing or package identity; OAuth, notifications, billing and camera-specific features may behave differently.
+- Quality patches are opt-in. They change the client-side live-quality selection behavior for direct connections; they do not establish any entitlement to subscription content. Results depend on device, connection and firmware; no claim of guaranteed 4K or access to paid services is made.
+- Do not use a modified camera application as your only source of critical safety or security notifications.
+- No original or patched YI Home APK, account credentials, or camera recordings are distributed here. You are responsible for using the software lawfully and in accordance with applicable terms.
+
+## Reporting issues
+
+Use [GitHub Issues](https://github.com/prat89/Yi-Home-Patches/issues). Include the exact app build, Manager/patcher version, Android version, selected patches, reproducible steps and sanitized logs. Do not share camera footage, account identifiers, tokens, Wi-Fi details or private addresses.
+
+## Build from source
+
+Use JDK 21 and the supplied Gradle wrapper. Configure access to Morphe's GitHub Packages registry locally when required (never commit your credentials).
+
+```sh
+./gradlew :patches:buildAndroid
+```
+
+Windows: `gradlew.bat :patches:buildAndroid`. Output: `patches/build/libs/patches-<version>.mpp` for the publication layout. See [contributing](CONTRIBUTING.md).
+
+## License and credits
+
+GPL-3.0, see [LICENSE](LICENSE). This project uses the Morphe patcher and build tooling. YI Home and Morphe are separate projects; this independent patch collection is not affiliated with either. Original app assets and trademarks belong to their respective owners.
