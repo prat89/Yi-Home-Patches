@@ -68,6 +68,10 @@ See the [feature guide](docs/FEATURES.md) for all 14 patches, defaults and limit
   <img src="assets/promo/04-app-settings.png" width="900" alt="Original and patched App Settings in light and dark modes">
 </p>
 
+<p align="center">
+  <img src="assets/promo/05-morphe-manager.png" width="900" alt="Signed Morphe source and 14 patches in four categories">
+</p>
+
 Development screenshots with personal data removed. Camera feeds and the PiP launcher background are illustrative replacements; quality-related settings are subject to final release review. Actual availability depends on the device and supported app build.
 
 ## Patches list
