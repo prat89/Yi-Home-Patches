@@ -1,6 +1,6 @@
 # First stable release and public launch
 
-Current development release: v0.2.0-dev.1. The signed bundle, generated catalog and release metadata have been produced by CI. Import, patching and remote updates must still be verified on a device; CI success does not substitute for these tests.
+Current private stable release: v0.2.0 (2026-12-14). [Release CI](https://github.com/prat89/Yi-Home-Patches/actions/runs/49244865816) verified the MPP signature and ZIP integrity, uploaded the bundle and SHA-256 checksum, and synchronized main to dev. Generated catalog: 14 patches. Public launch has not been approved. Import, patching and remote updates must still be verified on a device; CI success does not substitute for these tests.
 
 ## Review before changing visibility
 
@@ -10,7 +10,7 @@ Current development release: v0.2.0-dev.1. The signed bundle, generated catalog 
 - Complete the device tests in RELEASE_TEST_CHECKLIST.md, including an actual remote update, and record results. Do not claim untested compatibility.
 - Confirm the encrypted signing-key backup can be restored. Never include the private key, tokens, device identifiers or camera footage in public material.
 
-## Stable release procedure (after review)
+## Stable release procedure (initial private build completed; public launch pending)
 
 1. Review the dev-to-main changes and merge without squashing, preserving semantic-release tag ancestry.
 2. On main, run the Release workflow manually with publish_stable unchecked. Verify the proposed version and notes.
