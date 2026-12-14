@@ -29,8 +29,13 @@ tasks.named<Jar>("jar") {
 /* Catalog generation follows Morphe's patch template. Gson is tooling-only. */
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 dependencies {
-    compileOnly("com.google.code.gson:gson:2.11.0")
-    patchListGeneratorClasspath("com.google.code.gson:gson:2.11.0")
+    // Gson's Error Prone annotations are compile-time tooling, not required by the catalog generator.
+    compileOnly("com.google.code.gson:gson:2.11.0") {
+        isTransitive = false
+    }
+    patchListGeneratorClasspath("com.google.code.gson:gson:2.11.0") {
+        isTransitive = false
+    }
 }
 val patchBundle = tasks.named<Jar>("jar").flatMap { it.archiveFile }
 tasks.register<JavaExec>("generatePatchesList") {
