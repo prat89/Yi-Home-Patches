@@ -11,7 +11,7 @@ YI Home Patches is a collection of optional enhancements for the YI Home Android
 - Install a separate clone alongside the stock app.
 - Clean up ads, promotional panels and unnecessary interface elements.
 - Use dark mode and a simplified navigation layout.
-- Enjoy native picture-in-picture, local pinch-to-zoom, playback layout fixes and optional live stream statistics on supported camera paths.
+- Enjoy resizable native picture-in-picture, local pinch-to-zoom, playback layout fixes and optional live stream statistics on supported camera paths.
 
 **Supported app:** YI Home international, Android, version `7.0.4_20261208034542` (461).
 
@@ -29,7 +29,7 @@ https://github.com/prat89/Yi-Home-Patches
 
 - A cleaner home screen
 - Light and dark app settings
-- Native playback controls and local digital zoom
+- Resizable picture-in-picture, native playback controls and local digital zoom
 - Live stream statistics
 - Organized patch selection in Morphe Manager
 
