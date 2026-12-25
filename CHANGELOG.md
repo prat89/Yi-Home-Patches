@@ -1,3 +1,9 @@
+## [0.2.2](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.1...v0.2.2) (2026-12-25)
+
+### Bug Fixes
+
+* improve SD playback seeking, Morphe Settings, PiP and dark mode ([448a350](https://github.com/prat89/Yi-Home-Patches/commit/448a350fafa04df3b06a52df07dd179e8e4e7246))
+
 ## [0.2.1](https://github.com/prat89/Yi-Home-Patches/compare/v0.2.0...v0.2.1) (2026-12-24)
 
 ### Bug Fixes
