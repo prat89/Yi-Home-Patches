@@ -10,7 +10,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.writer.io.MemoryDataStore
 import com.android.tools.smali.dexlib2.writer.pool.DexPool
-import org.w3c.dom.Element
 import java.io.ByteArrayInputStream
 
 private const val SD_LIST = "Lcom/ants360/yicamera/fragment/PlayerMessageFragment;"
@@ -21,6 +20,7 @@ private const val SD_BASE = "Lcom/ants360/yicamera/activity/message/BaseAlertVid
 private const val SD_ALERT_FRAGMENT = "Lcom/ants360/yicamera/activity/message/AlertVideoPlayFragment;"
 private const val SD_ALERT = "Lcom/ants360/yicamera/alert/Alert;"
 private const val SD_TASK = "Lapp/yihome/extension/SdPlaybackTask;"
+private const val SD_EXPIRY = "Lapp/yihome/extension/SdAutoplayCoverExpiry;"
 
 private const val SD_SETTINGS = "Lcom/ants360/yicamera/account/activity/AppSettingActivity;"
 private const val SD_SWITCH = "Lcom/xiaoyi/base/view/zjSwitch;"
@@ -35,7 +35,7 @@ private const val SD_TOGGLE = "yi_home_patch_sd_autoplay_switch"
 // Playback behavior remains OFF until the user explicitly enables the switch.
 val autoPlaySdRecordingsPatch = patch(
     name = "Auto-play SD card recordings",
-    description = "Adds an App Settings switch for opening eligible SD recordings directly, using the original View on SD Card action.",
+    description = "Adds an App Settings switch to play eligible SD recordings directly with a stable player header and unified loading screen, using the original SD action.",
     default = true,
 ) {
     category("\u200BVideo & Playback")
@@ -49,28 +49,7 @@ val autoPlaySdRecordingsPatch = patch(
 }
 
 private fun installSdAutoplaySettings() {
-    document("res/layout/activity_app_settings.xml").use { doc ->
-        val groups = (0 until doc.documentElement.childNodes.length)
-            .mapNotNull { doc.documentElement.childNodes.item(it) as? Element }
-            .filter { it.tagName == "LinearLayout" }
-        val group = groups.singleOrNull { element ->
-            val ids = (0 until element.childNodes.length)
-                .mapNotNull { element.childNodes.item(it) as? Element }
-                .map { it.getAttributeNS(SD_NS, "id").substringAfterLast('/') }
-            ids.containsAll(listOf("llNetWork", "llDecode", "llOptOutSplash"))
-        } ?: throw PatchException("[YI SD autoplay] Original settings group missing")
-        val rows = (0 until group.childNodes.length).mapNotNull { group.childNodes.item(it) as? Element }
-        fun row(id: String) = rows.single { it.getAttributeNS(SD_NS, "id").substringAfterLast('/') == id }
-        if (rows.any { it.getAttributeNS(SD_NS, "tag") == SD_ROW })
-            throw PatchException("[YI SD autoplay] Duplicate setting")
-        val toggle = row("llOptOutSplash").cloneNode(true) as Element
-        toggle.removeAttributeNS(SD_NS, "id")
-        (0 until toggle.attributes.length).map { toggle.attributes.item(it) }
-            .single { it.nodeName.substringAfter(':') == "layout_title" }.nodeValue = "Auto-play SD card recordings"
-        toggle.setAttributeNS(SD_NS, "android:tag", SD_ROW)
-        toggle.setAttributeNS(SD_NS, "android:visibility", "gone")
-        group.insertBefore(toggle, row("llDecode"))
-    }
+    addMorpheSettingsRows(MorpheSettingRow(SD_ROW, "Auto-play SD card recordings"))
     val activity = mutableClassDefBy(SD_ACTIVITY)
     activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchSdAutoplayEnabled",
         listOf("Landroid/content/Context;"), "Z", 4, 9, """
@@ -111,6 +90,7 @@ private fun installSdAutoplaySettings() {
         invoke-virtual {v2, v1}, $SD_SWITCH->setChecked(Z)V
         const/4 v1, 0x0
         invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+        invoke-virtual {p0}, $SD_SETTINGS->$MORPHE_SETTINGS_SHOW()V
         :done
         nop
     """))
@@ -146,7 +126,7 @@ private fun installSdAutoplaySettings() {
         ins.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == SD_SWITCH &&
             ref.name == "setChecked" && ref.parameterTypes.joinToString("") == "Z" && ref.returnType == "V"
     }
-    if (touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..21 || touchSites.size != 1)
+    if (touch.implementation!!.registerCount != 3 || touch.implementation!!.instructions.size !in 17..22 || touchSites.size != 1)
         throw PatchException("[YI SD autoplay] Native switch changed")
     val create = settings.methods.single { it.name == "onCreate" &&
         it.parameterTypes.joinToString("") == "Landroid/os/Bundle;" && it.returnType == "V" }
@@ -155,7 +135,7 @@ private fun installSdAutoplaySettings() {
         ins.opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == SD_SETTINGS &&
             ref.name == "initView" && ref.parameterTypes.isEmpty() && ref.returnType == "V"
     }
-    if (create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..23 || initSites.size != 1)
+    if (create.implementation!!.registerCount != 2 || create.implementation!!.instructions.size !in 19..24 || initSites.size != 1)
         throw PatchException("[YI SD autoplay] App Settings changed")
     touch.addInstructions(touchSites.single().index + 1, "invoke-virtual {p0}, $SD_SWITCH->yiPatchToggleSdAutoplay()V")
     create.addInstructions(initSites.single().index + 1, "invoke-virtual {p0}, $SD_SETTINGS->yiPatchInitSdAutoplay()V")
@@ -177,6 +157,9 @@ private fun installSdAutoplay() {
     val alertUpdate = target(SD_ALERT_FRAGMENT, "H4", "", 9, 1, 106)
     val viewCreated = target(SD_BASE, "onViewCreated", "Landroid/view/View;Landroid/os/Bundle;", 7, 1, 469)
     val manual = target(SD_ACTIVITY, "q0", "JIZ", 6, 1, 3)
+    // W is the exact native call into A3, before the Alert fragment is shown.
+    // Avoid sharing the A3 injection site with the independent seeking patch.
+    val enterAlert = target(SD_ACTIVITY, "W", "Ljava/lang/String;Lcom/ants360/yicamera/alert/Alert;I", 5, 1, 3)
     fun checkCall(method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, index: Int, owner: String, name: String, params: String, ret: String) {
         val ref = (method.implementation!!.instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
         if (ref?.definingClass != owner || ref.name != name || ref.parameterTypes.joinToString("") != params || ref.returnType != ret)
@@ -186,6 +169,7 @@ private fun installSdAutoplay() {
     checkCall(cloudInit, 20, SD_BASE, "p3", "", "Z")
     checkCall(alertUpdate, 10, SD_BASE, "p3", "", "Z")
     checkCall(manual, 1, SD_CONTAINER, "G3", "JIZ", "V")
+    checkCall(enterAlert, 1, SD_CONTAINER, "A3", "Ljava/lang/String;Lcom/ants360/yicamera/alert/Alert;I", "V")
     if (cloudInit.implementation!!.instructions[21].opcode != Opcode.MOVE_RESULT ||
         (cloudInit.implementation!!.instructions[21] as OneRegisterInstruction).registerA != 0 ||
         alertUpdate.implementation!!.instructions[11].opcode != Opcode.MOVE_RESULT ||
@@ -194,6 +178,7 @@ private fun installSdAutoplay() {
         viewCreated.implementation!!.instructions.last().opcode != Opcode.RETURN_VOID)
         throw PatchException("[YI SD autoplay] Native result registers changed")
 
+    installSdLoadingPresentation()
     val activity = mutableClassDefBy(SD_ACTIVITY)
     val list = mutableClassDefBy(SD_LIST)
     val fragment = mutableClassDefBy(SD_BASE)
@@ -206,12 +191,22 @@ private fun installSdAutoplay() {
     }
     addField(SD_ACTIVITY, "yiPatchPendingSdAlert", SD_ALERT, 2)
     addField(SD_ACTIVITY, "yiPatchPendingSdUntil", "J", 2)
+    addField(SD_ACTIVITY, "yiPatchPendingSdHeader", "Landroid/graphics/Bitmap;", 2)
     addField(SD_BASE, "yiPatchCloudPlayable", "Z", 4)
 
+    activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchResetSdCover", emptyList(), "V", 3, 1, """
+        iget-object v0, p0, $SD_ACTIVITY->q:$SD_CONTAINER
+        if-eqz v0, :done
+        const/4 v1, 0x1
+        invoke-virtual {v0, v1}, $SD_CONTAINER->yiPatchSdCoverClearMode(I)V
+        :done
+        nop
+    """))
     // A one-shot, short-lived token stays within the actual camera Activity.
     activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchClearSdTap", emptyList(), "V", 3, 1, """
         const/4 v0, 0x0
         iput-object v0, p0, $SD_ACTIVITY->yiPatchPendingSdAlert:$SD_ALERT
+        iput-object v0, p0, $SD_ACTIVITY->yiPatchPendingSdHeader:Landroid/graphics/Bitmap;
         const-wide/16 v0, 0x0
         iput-wide v0, p0, $SD_ACTIVITY->yiPatchPendingSdUntil:J
     """))
@@ -224,10 +219,18 @@ private fun installSdAutoplay() {
         const-wide/16 v2, 0x2710
         add-long/2addr v0, v2
         iput-wide v0, p0, $SD_ACTIVITY->yiPatchPendingSdUntil:J
+        iget-object v0, p0, $SD_ACTIVITY->q:$SD_CONTAINER
+        if-eqz v0, :done
+        invoke-virtual {v0}, $SD_CONTAINER->yiPatchCaptureSdHeader()Landroid/graphics/Bitmap;
+        move-result-object v0
+        iput-object v0, p0, $SD_ACTIVITY->yiPatchPendingSdHeader:Landroid/graphics/Bitmap;
         :done
         nop
     """))
-    activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchConsumeSdTap", listOf(SD_ALERT), "Z", 8, 1, """
+    activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchGetSdHeader", emptyList(), "Landroid/graphics/Bitmap;", 2, 1, """
+        iget-object v0, p0, $SD_ACTIVITY->yiPatchPendingSdHeader:Landroid/graphics/Bitmap;
+    """))
+    activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchMatchSdTap", listOf(SD_ALERT, "Z"), "Z", 9, 1, """
         const/4 v0, 0x0
         if-eqz p1, :done
         iget-object v1, p0, $SD_ACTIVITY->yiPatchPendingSdAlert:$SD_ALERT
@@ -251,16 +254,89 @@ private fun installSdAutoplay() {
         invoke-static {v2, v3}, Landroid/text/TextUtils;->equals(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z
         move-result v2
         if-eqz v2, :done
+        if-eqz p2, :matched
         iget-object v1, p0, $SD_ACTIVITY->q:$SD_CONTAINER
         if-eqz v1, :done
         invoke-virtual {v1}, $SD_CONTAINER->A2()Z
         move-result v1
         if-eqz v1, :done
         invoke-virtual {p0}, $SD_ACTIVITY->yiPatchClearSdTap()V
+        :matched
         const/4 v0, 0x1
         goto :done
         :expired
         invoke-virtual {p0}, $SD_ACTIVITY->yiPatchClearSdTap()V
+        :done
+        nop
+    """))
+    // Prepare the common loading view synchronously at the exact Alert
+    // navigation call, while the camera title is still in place. The pending
+    // token was created ONLY by an eligible explicit tap, not by navigation.
+    activity.methods.add(renderingMethod(SD_ACTIVITY, "yiPatchBeforeSdAlert", listOf(SD_ALERT), "V", 6, 1, """
+        invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+        move-result v0
+        if-nez v0, :done
+        invoke-virtual {p0}, Landroid/app/Activity;->hasWindowFocus()Z
+        move-result v0
+        if-eqz v0, :done
+        invoke-static {p0}, $SD_ACTIVITY->yiPatchSdAutoplayEnabled(Landroid/content/Context;)Z
+        move-result v0
+        if-eqz v0, :done
+        const/4 v0, 0x0
+        invoke-virtual {p0, p1, v0}, $SD_ACTIVITY->yiPatchMatchSdTap(${SD_ALERT}Z)Z
+        move-result v0
+        if-eqz v0, :done
+        iget-object v0, p0, $SD_ACTIVITY->q:$SD_CONTAINER
+        if-eqz v0, :done
+        iget-object v1, p0, $SD_ACTIVITY->yiPatchPendingSdHeader:Landroid/graphics/Bitmap;
+        if-nez v1, :start
+        invoke-virtual {v0}, $SD_CONTAINER->yiPatchCaptureSdHeader()Landroid/graphics/Bitmap;
+        move-result-object v1
+        iput-object v1, p0, $SD_ACTIVITY->yiPatchPendingSdHeader:Landroid/graphics/Bitmap;
+        :start
+        invoke-virtual {v0, v1}, $SD_CONTAINER->yiPatchBeginSdTransition(Landroid/graphics/Bitmap;)V
+        :done
+        nop
+    """))
+    mutableClassDefBy(SD_CONTAINER).methods.add(renderingMethod(SD_CONTAINER, "yiPatchBeginSdTransition", listOf("Landroid/graphics/Bitmap;"), "V", 8, 1, """
+        iget-object v0, p0, $SD_CONTAINER->W:Lcom/ants360/yicamera/fragment/CameraPlayerV2Fragment;
+        if-eqz v0, :done
+        invoke-virtual {v0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v0
+        if-eqz v0, :done
+        const/4 v1, 0x1
+        invoke-virtual {p0, v1, v0}, $SD_CONTAINER->yiPatchSdCoverShow(ILandroid/view/View;)Landroid/view/View;
+        move-result-object v1
+        if-eqz v1, :done
+        invoke-virtual {p0, p1}, $SD_CONTAINER->yiPatchShowSdHeader(Landroid/graphics/Bitmap;)V
+        # Bounded fail-open if the native Alert never becomes eligible, or
+        # the user navigates away while metadata is being initialized.
+        invoke-virtual {p0}, $SD_CONTAINER->yiPatchArmSdCoverExpiry()V
+        new-instance v2, $SD_EXPIRY
+        invoke-direct {v2, p0, v1}, $SD_EXPIRY-><init>(${SD_CONTAINER}Landroid/view/View;)V
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v3
+        if-eqz v3, :done
+        const-wide/16 v4, 0x9c4
+        invoke-virtual {v3, v2, v4, v5}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+        :done
+        nop
+    """))
+    // A playable cloud clip must not be hidden under the early SD candidate
+    // cover. Release only if this Alert matches the outstanding explicit tap.
+    fragment.methods.add(renderingMethod(SD_BASE, "yiPatchRejectSdTransition", emptyList(), "V", 5, 1, """
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
+        move-result-object v0
+        instance-of v1, v0, $SD_ACTIVITY
+        if-eqz v1, :done
+        check-cast v0, $SD_ACTIVITY
+        iget-object v1, p0, $SD_BASE->x:$SD_ALERT
+        const/4 v2, 0x0
+        invoke-virtual {v0, v1, v2}, $SD_ACTIVITY->yiPatchMatchSdTap(${SD_ALERT}Z)Z
+        move-result v1
+        if-eqz v1, :done
+        invoke-virtual {v0}, $SD_ACTIVITY->yiPatchResetSdCover()V
+        invoke-virtual {v0}, $SD_ACTIVITY->yiPatchClearSdTap()V
         :done
         nop
     """))
@@ -273,6 +349,7 @@ private fun installSdAutoplay() {
         instance-of v1, v0, $SD_ACTIVITY
         if-eqz v1, :done
         check-cast v0, $SD_ACTIVITY
+        invoke-virtual {v0}, $SD_ACTIVITY->yiPatchResetSdCover()V
         invoke-virtual {v0}, $SD_ACTIVITY->yiPatchClearSdTap()V
         invoke-static {v0}, $SD_ACTIVITY->yiPatchSdAutoplayEnabled(Landroid/content/Context;)Z
         move-result v1
@@ -306,18 +383,75 @@ private fun installSdAutoplay() {
         :done
         nop
     """))
-    // Called after initial setup or a fresh alert selection (not on resume,
-    // playback completion, notification, timeline seek, or a reconnect).
-    fragment.methods.add(renderingMethod(SD_BASE, "yiPatchScheduleSdTap", emptyList(), "V", 5, 1, """
+    // Register a one-shot pre-draw callback rather than flashing the native
+    // intermediate UI for a fixed 120ms. A delayed backup preserves the proven
+    // flow if fragment lifecycle/attachment wasn't ready at the first pre-draw.
+    // Do NOT perform the click synchronously inside H4: A3 still has to finish
+    // its original alert initialization/pause logic.
+    fragment.methods.add(renderingMethod(SD_BASE, "yiPatchScheduleSdTap", emptyList(), "V", 6, 1, """
         iget-boolean v0, p0, $SD_BASE->yiPatchCloudPlayable:Z
-        if-nez v0, :done
+        if-eqz v0, :schedule
+        invoke-virtual {p0}, $SD_BASE->yiPatchRejectSdTransition()V
+        goto :done
+        :schedule
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
+        move-result-object v0
+        if-eqz v0, :done
+        invoke-static {v0}, $SD_ACTIVITY->yiPatchSdAutoplayEnabled(Landroid/content/Context;)Z
+        move-result v0
+        if-eqz v0, :done
         invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
         move-result-object v0
         if-eqz v0, :done
         new-instance v1, $SD_TASK
-        invoke-direct {v1, p0}, $SD_TASK-><init>($SD_BASE)V
+        invoke-direct {v1, p0, v0}, $SD_TASK-><init>(${SD_BASE}Landroid/view/View;)V
+        invoke-virtual {v0}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+        move-result-object v2
+        invoke-virtual {v2}, Landroid/view/ViewTreeObserver;->isAlive()Z
+        move-result v3
+        if-eqz v3, :backup
+        invoke-virtual {v2, v1}, Landroid/view/ViewTreeObserver;->addOnPreDrawListener(Landroid/view/ViewTreeObserver${'$'}OnPreDrawListener;)V
+        :backup
         const-wide/16 v2, 0x78
         invoke-virtual {v0, v1, v2, v3}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+        :done
+        nop
+    """))
+    // Called only after checking all SD eligibility conditions and the matching
+    // one-shot alert token, which is consumed only when actual playback begins. The alert button is never globally disabled.
+    fragment.methods.add(renderingMethod(SD_BASE, "yiPatchStartSdCover", listOf("Landroid/graphics/Bitmap;"), "V", 8, 1, """
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getParentFragment()Landroidx/fragment/app/Fragment;
+        move-result-object v0
+        instance-of v1, v0, $SD_CONTAINER
+        if-eqz v1, :done
+        check-cast v0, $SD_CONTAINER
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v1
+        if-eqz v1, :done
+        const/4 v2, 0x1
+        invoke-virtual {v0, v2, v1}, $SD_CONTAINER->yiPatchSdCoverShow(ILandroid/view/View;)Landroid/view/View;
+        move-result-object v2
+        if-eqz v2, :done
+        invoke-virtual {v0, p1}, $SD_CONTAINER->yiPatchShowSdHeader(Landroid/graphics/Bitmap;)V
+        invoke-virtual {v0}, $SD_CONTAINER->yiPatchArmSdCoverExpiry()V
+        new-instance v3, $SD_EXPIRY
+        invoke-direct {v3, v0, v2}, $SD_EXPIRY-><init>(${SD_CONTAINER}Landroid/view/View;)V
+        invoke-virtual {v0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v1
+        if-eqz v1, :done
+        const-wide/16 v4, 0x9c4
+        invoke-virtual {v1, v3, v4, v5}, Landroid/view/View;->postDelayed(Ljava/lang/Runnable;J)Z
+        :done
+        nop
+    """))
+    fragment.methods.add(renderingMethod(SD_BASE, "yiPatchStopSdCover", emptyList(), "V", 3, 1, """
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getParentFragment()Landroidx/fragment/app/Fragment;
+        move-result-object v0
+        instance-of v1, v0, $SD_CONTAINER
+        if-eqz v1, :done
+        check-cast v0, $SD_CONTAINER
+        const/4 v1, 0x1
+        invoke-virtual {v0, v1}, $SD_CONTAINER->yiPatchSdCoverClearMode(I)V
         :done
         nop
     """))
@@ -328,12 +462,6 @@ private fun installSdAutoplay() {
         if-nez v0, :done
         iget-boolean v0, p0, $SD_BASE->l0:Z
         if-nez v0, :done
-        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isResumed()Z
-        move-result v0
-        if-eqz v0, :done
-        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isVisible()Z
-        move-result v0
-        if-eqz v0, :done
         invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
         move-result-object v0
         instance-of v1, v0, $SD_ACTIVITY
@@ -388,14 +516,34 @@ private fun installSdAutoplay() {
         invoke-virtual {v2}, Landroid/view/View;->hasOnClickListeners()Z
         move-result v3
         if-eqz v3, :done
-        invoke-virtual {v0, v1}, $SD_ACTIVITY->yiPatchConsumeSdTap($SD_ALERT)Z
+        # Check the matching alert token before laying a cover over this
+        # exact native SD action; readiness may follow one UI pass later.
+        const/4 v3, 0x0
+        invoke-virtual {v0, v1, v3}, $SD_ACTIVITY->yiPatchMatchSdTap(${SD_ALERT}Z)Z
+        move-result v3
+        if-eqz v3, :done
+        invoke-virtual {v0}, $SD_ACTIVITY->yiPatchGetSdHeader()Landroid/graphics/Bitmap;
+        move-result-object v3
+        invoke-virtual {p0, v3}, $SD_BASE->yiPatchStartSdCover(Landroid/graphics/Bitmap;)V
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isResumed()Z
+        move-result v3
+        if-eqz v3, :done
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->isVisible()Z
+        move-result v3
+        if-eqz v3, :done
+        const/4 v3, 0x1
+        invoke-virtual {v0, v1, v3}, $SD_ACTIVITY->yiPatchMatchSdTap(${SD_ALERT}Z)Z
         move-result v3
         if-eqz v3, :done
         invoke-virtual {v2}, Landroid/view/View;->performClick()Z
+        move-result v3
+        if-nez v3, :done
+        invoke-virtual {p0}, $SD_BASE->yiPatchStopSdCover()V
         :done
         nop
     """))
 
+    enterAlert.addInstructions(0, "invoke-virtual {p0, p2}, $SD_ACTIVITY->yiPatchBeforeSdAlert($SD_ALERT)V")
     bridge.addInstructions(0, "invoke-direct {p0, p1, p2}, $SD_LIST->yiPatchMarkSdTap(II)V")
     cloudInit.addInstructions(22, "iput-boolean v0, p0, $SD_BASE->yiPatchCloudPlayable:Z")
     // Insert at the end before editing the earlier call site.
@@ -409,18 +557,55 @@ private fun sdPlaybackExtension(): ByteArrayInputStream {
     val task = SD_TASK
     val owner = SD_BASE
     val field = renderingField(task, "fragment", owner, 0x12)
-    val constructor = renderingMethod(task, "<init>", listOf(owner), "V", 2, 0x10001, """
+    val root = renderingField(task, "root", "Landroid/view/View;", 0x12)
+    val constructor = renderingMethod(task, "<init>", listOf(owner, "Landroid/view/View;"), "V", 3, 0x10001, """
         invoke-direct {p0}, Ljava/lang/Object;-><init>()V
         iput-object p1, p0, $task->fragment:$owner
+        iput-object p2, p0, $task->root:Landroid/view/View;
     """)
-    val run = renderingMethod(task, "run", emptyList(), "V", 2, 1, """
+    val run = renderingMethod(task, "run", emptyList(), "V", 4, 1, """
         iget-object v0, p0, $task->fragment:$owner
+        iget-object v1, p0, $task->root:Landroid/view/View;
+        invoke-virtual {v0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v2
+        if-ne v1, v2, :done
         invoke-virtual {v0}, $owner->yiPatchTrySdTap()V
+        :done
+        nop
+    """)
+    val preDraw = renderingMethod(task, "onPreDraw", emptyList(), "Z", 3, 1, """
+        iget-object v0, p0, $task->root:Landroid/view/View;
+        invoke-virtual {v0}, Landroid/view/View;->getViewTreeObserver()Landroid/view/ViewTreeObserver;
+        move-result-object v0
+        invoke-virtual {v0}, Landroid/view/ViewTreeObserver;->isAlive()Z
+        move-result v1
+        if-eqz v1, :try
+        invoke-virtual {v0, p0}, Landroid/view/ViewTreeObserver;->removeOnPreDrawListener(Landroid/view/ViewTreeObserver${'$'}OnPreDrawListener;)V
+        :try
+        invoke-virtual {p0}, $task->run()V
+        const/4 v0, 0x1
     """)
     val definition = ImmutableClassDef(task, 0x11, "Ljava/lang/Object;",
-        listOf("Ljava/lang/Runnable;"), null, emptySet(), listOf(field), listOf(constructor, run))
+        listOf("Ljava/lang/Runnable;", "Landroid/view/ViewTreeObserver\$OnPreDrawListener;"), null,
+        emptySet(), listOf(field, root), listOf(constructor, run, preDraw))
+    val expiry = SD_EXPIRY
+    val containerField = renderingField(expiry, "container", SD_CONTAINER, 0x12)
+    val coverField = renderingField(expiry, "cover", "Landroid/view/View;", 0x12)
+    val expireConstructor = renderingMethod(expiry, "<init>", listOf(SD_CONTAINER, "Landroid/view/View;"), "V", 3, 0x10001, """
+        invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+        iput-object p1, p0, $expiry->container:$SD_CONTAINER
+        iput-object p2, p0, $expiry->cover:Landroid/view/View;
+    """)
+    val expireRun = renderingMethod(expiry, "run", emptyList(), "V", 3, 1, """
+        iget-object v0, p0, $expiry->container:$SD_CONTAINER
+        iget-object v1, p0, $expiry->cover:Landroid/view/View;
+        invoke-virtual {v0, v1}, $SD_CONTAINER->yiPatchSdCoverExpire(Landroid/view/View;)V
+    """)
+    val expiryDefinition = ImmutableClassDef(expiry, 0x11, "Ljava/lang/Object;", listOf("Ljava/lang/Runnable;"),
+        null, emptySet(), listOf(containerField, coverField), listOf(expireConstructor, expireRun))
     val pool = DexPool(Opcodes.forApi(28))
     pool.internClass(definition)
+    pool.internClass(expiryDefinition)
     val store = MemoryDataStore()
     try {
         pool.writeTo(store)
