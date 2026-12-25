@@ -51,14 +51,25 @@ internal fun installSdLoadingPresentation() {
         const/4 v2, 0x1
         if-ne v1, v2, :done
         iget-object v1, p0, $SD_COVER_CONTAINER->W:Lcom/ants360/yicamera/fragment/CameraPlayerV2Fragment;
-        if-eqz v1, :done
+        if-eqz v1, :container_title
         invoke-virtual {v1}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
+        move-result-object v1
+        if-eqz v1, :container_title
+        sget v2, Lcom/ants360/yicamera/R${'$'}id;->verticalTitleBar:I
+        invoke-virtual {v1, v2}, Landroid/view/View;->findViewById(I)Landroid/view/View;
+        move-result-object v2
+        if-nez v2, :title_ready
+        :container_title
+        # Initial Activity entry may not have a camera child yet. Reuse
+        # the same native title capture against the current container.
+        invoke-virtual {p0}, Landroidx/fragment/app/Fragment;->getView()Landroid/view/View;
         move-result-object v1
         if-eqz v1, :done
         sget v2, Lcom/ants360/yicamera/R${'$'}id;->verticalTitleBar:I
         invoke-virtual {v1, v2}, Landroid/view/View;->findViewById(I)Landroid/view/View;
         move-result-object v2
         if-eqz v2, :done
+        :title_ready
         invoke-virtual {v2}, Landroid/view/View;->getVisibility()I
         move-result v3
         if-nez v3, :done

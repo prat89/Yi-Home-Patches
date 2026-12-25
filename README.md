@@ -28,7 +28,7 @@ Other YI Home builds, iOS, other camera apps and every camera model are not clai
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-**Releases:** the repository is public. Get the signed stable bundle from [GitHub Releases](https://github.com/prat89/Yi-Home-Patches/releases/latest). The maintainer confirmed the v0.2.2-dev.10 candidate works on-device; this is not exhaustive regression coverage or confirmation of a remote update. See the [v0.2.2 release notes](docs/RELEASE_NOTES_0.2.2.md). See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
+**Releases:** the repository is public. Get the signed stable bundle from [GitHub Releases](https://github.com/prat89/Yi-Home-Patches/releases/latest). The maintainer confirmed the v0.2.3-dev.11 candidate works on-device; this is not exhaustive regression coverage or confirmation of a remote update. See the [v0.2.3 release notes](docs/RELEASE_NOTES_0.2.3.md). See the [release checklist](docs/RELEASE_TEST_CHECKLIST.md) and [publication review](docs/PUBLICATION_GATE.md).
 
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) from its official releases.
 2. In Manager, open **Sources → + → Remote**, then add this repository:

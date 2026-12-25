@@ -45,3 +45,8 @@ Static review: stock method shapes checked against the exact 7.0.5 APK inventory
 - [x] The stable candidate retains the exact Kotlin source of dev.10.
 - [ ] Verify signed v0.2.2 CI result, MPP, checksum, generated catalog of 16 patches and bundle metadata.
 - [ ] Verify update from the stable remote source and test the signed release on supported app versions. General acceptance does not establish full regression matrix coverage.
+
+## v0.2.3 acceptance
+
+- [x] Maintainer accepted dev.11 on-device and approved stable publication.
+- [ ] Verify signed CI build, checksum, catalog and remote update.
